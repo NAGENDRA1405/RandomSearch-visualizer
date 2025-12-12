@@ -1,12 +1,13 @@
 import numpy as np
 import time
-import matplotlib.pyplot as plt
 from sklearn.datasets import load_breast_cancer
 from sklearn.model_selection import GridSearchCV, RandomizedSearchCV, train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score
 
 def run_search():
+    import matplotlib.pyplot as plt   # <-- moved inside function
+
     # Load dataset
     data = load_breast_cancer()
     X, y = data.data, data.target
@@ -15,7 +16,7 @@ def run_search():
 
     rf = RandomForestClassifier()
 
-    # ------------- GRID SEARCH -------------
+    # GRID SEARCH
     param_grid = {
         'n_estimators': [50, 100, 150],
         'max_depth': [5, 10, 15],
@@ -26,11 +27,9 @@ def run_search():
     grid = GridSearchCV(rf, param_grid, cv=3, n_jobs=-1)
     grid.fit(X_train, y_train)
     grid_time = time.time() - start_grid
+    grid_acc = accuracy_score(y_test, grid.predict(X_test))
 
-    grid_pred = grid.best_estimator_.predict(X_test)
-    grid_acc = accuracy_score(y_test, grid_pred)
-
-    # ------------- RANDOM SEARCH -------------
+    # RANDOM SEARCH
     param_dist = {
         'n_estimators': np.arange(50, 200),
         'max_depth': np.arange(5, 20),
@@ -38,14 +37,10 @@ def run_search():
     }
 
     start_rand = time.time()
-    rand = RandomizedSearchCV(
-        rf, param_dist, n_iter=20, cv=3, n_jobs=-1, random_state=42
-    )
+    rand = RandomizedSearchCV(rf, param_dist, n_iter=20, cv=3, n_jobs=-1, random_state=42)
     rand.fit(X_train, y_train)
     rand_time = time.time() - start_rand
-
-    rand_pred = rand.best_estimator_.predict(X_test)
-    rand_acc = accuracy_score(y_test, rand_pred)
+    rand_acc = accuracy_score(y_test, rand.predict(X_test))
 
     return {
         "grid_time": grid_time,
